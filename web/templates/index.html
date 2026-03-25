@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Obsidian Collector</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", sans-serif; }
+  .nav-item { @apply flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm text-white cursor-pointer transition-all duration-150; }
+  .nav-item:hover { @apply bg-slate-700/60 text-white; }
+  .nav-item.active { @apply bg-indigo-600 text-white font-medium; }
+  .btn { @apply px-4 py-2 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed; }
+  .btn-primary { @apply bg-indigo-600 text-white hover:bg-indigo-700 active:bg-indigo-800; }
+  .btn-success { @apply bg-emerald-600 text-white hover:bg-emerald-700; }
+  .btn-danger { @apply bg-red-600 text-white hover:bg-red-700; }
+  .btn-outline { @apply border border-slate-300 text-slate-700 hover:bg-slate-50; }
+  .card { @apply bg-white rounded-xl shadow-sm border border-slate-200; }
+  .input { @apply w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent; }
+  .label { @apply block text-sm font-medium text-slate-700 mb-1; }
+  .toggle { @apply relative inline-flex h-5 w-9 items-center rounded-full cursor-pointer transition-colors duration-200; }
+  .toggle-dot { @apply inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform duration-200 shadow-sm; }
+  .badge { @apply inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+  .log-line { @apply font-mono text-xs leading-5 px-3; }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-thumb { @apply bg-slate-300 rounded-full; }
+  .fade-in { animation: fadeIn 0.2s ease-in; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+  .pulse-dot { animation: pulse-dot 1.5s ease-in-out infinite; }
+</style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+
+<!-- ===================== 侧边栏 ===================== -->
+<aside class="fixed inset-y-0 left-0 w-56 bg-slate-900 flex flex-col z-30">
+  <div class="flex items-center gap-2 px-5 h-16 border-b border-slate-700/50">
+    <div class="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center text-white text-sm font-bold">AI</div>
+    <span class="text-white font-semibold text-sm">Obsidian Collector</span>
+  </div>
+  <nav class="flex-1 px-3 py-4 space-y-1" id="nav">
+    <div class="nav-item active" onclick="switchTab('dashboard',this)">
+      <span>📊</span><span class="text-white">概览</span>
+    </div>
+    <div class="nav-item" onclick="switchTab('sources',this)">
+      <span>📡</span><span class="text-white">信息源管理</span>
+    </div>
+    <div class="nav-item" onclick="switchTab('scheduler',this)">
+      <span>⏰</span><span class="text-white">调度控制</span>
+    </div>
+    <div class="nav-item" onclick="switchTab('settings',this)">
+      <span>⚙️</span><span class="text-white">系统设置</span>
+    </div>
+    <div class="nav-item" onclick="switchTab('logs',this)">
+      <span>📋</span><span class="text-white">采集日志</span>
+    </div>
+  </nav>
+  <div class="px-4 py-3 border-t border-slate-700/50 text-xs text-white">
+    <div id="sidebar-status">就绪</div>
+  </div>
+</aside>
+
+<!-- ===================== 主内容 ===================== -->
+<main class="ml-56 p-6 min-h-screen">
+
+<!-- ─── Tab 1: 概览 ─── -->
+<div id="tab-dashboard" class="tab-content active fade-in">
+  <h1 class="text-2xl font-bold text-slate-800 mb-6">概览</h1>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+    <div class="card p-5">
+      <div class="text-xs font-medium text-slate-500 uppercase tracking-wide">文章总数</div>
+      <div class="text-3xl font-bold text-slate-900 mt-1" id="s-articles">--</div>
+    </div>
+    <div class="card p-5">
+      <div class="text-xs font-medium text-slate-500 uppercase tracking-wide">活跃信息源</div>
+      <div class="mt-1"><span class="text-3xl font-bold text-slate-900" id="s-active">--</span><span class="text-sm text-slate-400 ml-1">/ <span id="s-total">--</span></span></div>
+    </div>
+    <div class="card p-5">
+      <div class="text-xs font-medium text-slate-500 uppercase tracking-wide">调度状态</div>
+      <div class="mt-2" id="s-scheduler-badge">--</div>
+    </div>
+    <div class="card p-5">
+      <div class="text-xs font-medium text-slate-500 uppercase tracking-wide">上次采集</div>
+      <div class="text-lg font-semibold text-slate-900 mt-1" id="s-lastrun">未运行</div>
+      <div class="text-xs text-slate-400" id="s-lastcount"></div>
+    </div>
+  </div>
+
+  <div class="flex gap-3 mb-6">
+    <button class="btn btn-primary" id="btn-collect" onclick="startCollect()">▶ 立即采集</button>
+    <button class="btn btn-danger hidden" id="btn-stop" onclick="stopCollect()">⏹ 停止采集</button>
+    <span class="flex items-center gap-2 text-sm text-slate-500" id="collect-status"></span>
+  </div>
+
+  <div class="card">
+    <div class="px-5 py-3 border-b border-slate-100 flex justify-between items-center">
+      <h3 class="font-semibold text-slate-800">最近采集的文章</h3>
+      <button class="btn btn-outline text-xs" onclick="loadArticles()">刷新</button>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="bg-slate-50 text-left text-xs text-slate-500 uppercase">
+          <tr><th class="px-5 py-2">标题</th><th class="px-5 py-2">来源</th><th class="px-5 py-2">采集时间</th></tr>
+        </thead>
+        <tbody id="articles-tbody" class="divide-y divide-slate-100"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Tab 2: 信息源管理 ─── -->
+<div id="tab-sources" class="tab-content fade-in">
+  <div class="flex justify-between items-center mb-6">
+    <h1 class="text-2xl font-bold text-slate-800">信息源管理</h1>
+    <button class="btn btn-primary" onclick="openSourceModal(-1)">+ 添加信息源</button>
+  </div>
+  <div class="card overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="bg-slate-50 text-left text-xs text-slate-500 uppercase">
+          <tr>
+            <th class="px-4 py-2.5">名称</th>
+            <th class="px-4 py-2.5">类型</th>
+            <th class="px-4 py-2.5">URL</th>
+            <th class="px-4 py-2.5">分类</th>
+            <th class="px-4 py-2.5">语言</th>
+            <th class="px-4 py-2.5">每次上限</th>
+            <th class="px-4 py-2.5">状态</th>
+            <th class="px-4 py-2.5 text-right">操作</th>
+          </tr>
+        </thead>
+        <tbody id="sources-tbody" class="divide-y divide-slate-100"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Tab 3: 调度控制 ─── -->
+<div id="tab-scheduler" class="tab-content fade-in">
+  <h1 class="text-2xl font-bold text-slate-800 mb-6">调度控制</h1>
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+    <div class="card p-6">
+      <h3 class="font-semibold text-slate-800 mb-4">调度器状态</h3>
+      <div class="flex items-center gap-3 mb-6">
+        <div class="w-3 h-3 rounded-full" id="sch-dot"></div>
+        <span class="text-lg font-medium" id="sch-label">--</span>
+      </div>
+      <div class="flex gap-3">
+        <button class="btn btn-success" id="btn-sch-start" onclick="startScheduler()">启动调度</button>
+        <button class="btn btn-danger" id="btn-sch-stop" onclick="stopScheduler()">停止调度</button>
+      </div>
+    </div>
+
+    <div class="card p-6">
+      <h3 class="font-semibold text-slate-800 mb-4">调度配置</h3>
+      <div class="space-y-4">
+        <div>
+          <label class="label">采集间隔（小时）</label>
+          <input type="number" id="sch-interval" class="input" min="1" max="48" value="2">
+        </div>
+        <div>
+          <label class="label">每日简报时间</label>
+          <input type="time" id="sch-digest" class="input" value="22:00">
+        </div>
+        <button class="btn btn-primary" onclick="saveScheduleConfig()">保存配置</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ─── Tab 4: 系统设置 ─── -->
+<div id="tab-settings" class="tab-content fade-in">
+  <h1 class="text-2xl font-bold text-slate-800 mb-6">系统设置</h1>
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+    <div class="card p-6">
+      <h3 class="font-semibold text-slate-800 mb-4">Obsidian Vault</h3>
+      <div class="space-y-3">
+        <div>
+          <label class="label">Vault 路径</label>
+          <input type="text" id="set-vault-path" class="input" placeholder="C:/Users/.../Obsidian Vault">
+        </div>
+      </div>
+    </div>
+
+    <div class="card p-6">
+      <h3 class="font-semibold text-slate-800 mb-4">AI 模型配置</h3>
+      <div class="space-y-3">
+        <div>
+          <label class="label">模型名称</label>
+          <input type="text" id="set-ai-model" class="input" placeholder="qwen-plus">
+        </div>
+        <div>
+          <label class="label">API Key</label>
+          <input type="password" id="set-ai-key" class="input" placeholder="sk-...">
+        </div>
+        <div>
+          <label class="label">API Base URL</label>
+          <input type="text" id="set-ai-url" class="input" placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1">
+        </div>
+        <div>
+          <label class="label">正文最大字符数</label>
+          <input type="number" id="set-ai-maxlen" class="input" value="3000">
+        </div>
+      </div>
+    </div>
+
+    <div class="card p-6">
+      <h3 class="font-semibold text-slate-800 mb-4">去重设置</h3>
+      <div>
+        <label class="label">标题相似度阈值 (0-1)</label>
+        <input type="number" id="set-dedup" class="input" min="0" max="1" step="0.05" value="0.85">
+      </div>
+    </div>
+
+    <div class="flex items-end">
+      <button class="btn btn-primary" onclick="saveSettings()">💾 保存所有设置</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Tab 5: 采集日志 ─── -->
+<div id="tab-logs" class="tab-content fade-in">
+  <div class="flex justify-between items-center mb-6">
+    <h1 class="text-2xl font-bold text-slate-800">采集日志</h1>
+    <div class="flex items-center gap-3">
+      <label class="flex items-center gap-2 text-sm text-slate-600 cursor-pointer">
+        <input type="checkbox" id="log-auto" checked class="rounded"> 自动刷新
+      </label>
+      <button class="btn btn-outline text-xs" onclick="loadLogs()">刷新</button>
+    </div>
+  </div>
+  <div class="card overflow-hidden">
+    <div id="log-container" class="h-[600px] overflow-y-auto bg-slate-900 p-1 text-slate-200 font-mono text-xs leading-6">
+      <div class="text-slate-500 px-3 py-2">等待日志...</div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<!-- ===================== 信息源编辑弹窗 ===================== -->
+<div id="source-modal" class="fixed inset-0 bg-black/40 backdrop-blur-sm hidden items-center justify-center z-50" style="display:none">
+  <div class="bg-white rounded-2xl w-full max-w-lg mx-4 shadow-2xl">
+    <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+      <h3 class="text-lg font-semibold" id="modal-title">添加信息源</h3>
+      <button class="text-slate-400 hover:text-slate-600 text-xl" onclick="closeModal()">&times;</button>
+    </div>
+    <div class="px-6 py-5 space-y-4">
+      <div>
+        <label class="label">名称 *</label>
+        <input type="text" id="src-name" class="input" placeholder="例: TechCrunch AI">
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="label">类型</label>
+          <select id="src-type" class="input">
+            <option value="rss">RSS</option>
+          </select>
+        </div>
+        <div>
+          <label class="label">语言</label>
+          <select id="src-lang" class="input">
+            <option value="en">English</option>
+            <option value="zh">中文</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="label">URL *</label>
+        <input type="url" id="src-url" class="input" placeholder="https://example.com/rss">
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="label">分类</label>
+          <select id="src-cat" class="input">
+            <option value="行业新闻">行业新闻</option>
+            <option value="论文">论文</option>
+            <option value="公司动态">公司动态</option>
+            <option value="开源项目">开源项目</option>
+            <option value="社区讨论">社区讨论</option>
+            <option value="观点评论">观点评论</option>
+            <option value="教程">教程</option>
+          </select>
+        </div>
+        <div>
+          <label class="label">每次采集上限 (0=不限)</label>
+          <input type="number" id="src-max" class="input" min="0" value="20">
+        </div>
+      </div>
+    </div>
+    <div class="px-6 py-4 border-t border-slate-200 flex justify-end gap-3">
+      <button class="btn btn-outline" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveSource()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== Toast 通知 ===================== -->
+<div id="toast" class="fixed top-5 right-5 z-50 transition-all duration-300 translate-x-[120%]">
+  <div class="card px-5 py-3 flex items-center gap-3 shadow-lg">
+    <span id="toast-icon">✓</span>
+    <span id="toast-msg" class="text-sm text-slate-700"></span>
+  </div>
+</div>
+
+<!-- ===================== JavaScript ===================== -->
+<script>
+const $ = id => document.getElementById(id);
+let sources = [];
+let editIdx = -1;
+let autoLogTimer = null;
+
+// ─── 通用 ───
+
+async function api(method, url, body) {
+  const opts = { method, headers: { 'Content-Type': 'application/json' } };
+  if (body !== undefined) opts.body = JSON.stringify(body);
+  const res = await fetch(url, opts);
+  return res.json();
+}
+
+function toast(msg, type = 'success') {
+  $('toast-icon').textContent = type === 'success' ? '✓' : type === 'error' ? '✗' : 'ℹ';
+  $('toast-icon').className = type === 'error' ? 'text-red-500 font-bold' : 'text-emerald-500 font-bold';
+  $('toast-msg').textContent = msg;
+  $('toast').classList.remove('translate-x-[120%]');
+  setTimeout(() => $('toast').classList.add('translate-x-[120%]'), 2500);
+}
+
+// ─── 导航 ───
+
+function switchTab(tab, el) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  $('tab-' + tab).classList.add('active');
+  if (el) el.classList.add('active');
+  refreshTab(tab);
+}
+
+function refreshTab(tab) {
+  if (tab === 'dashboard') { loadStatus(); loadArticles(); }
+  if (tab === 'sources') loadSources();
+  if (tab === 'scheduler') loadScheduler();
+  if (tab === 'settings') loadSettings();
+  if (tab === 'logs') loadLogs();
+}
+
+// ─── 概览 ───
+
+async function loadStatus() {
+  const d = await api('GET', '/api/status');
+  $('s-articles').textContent = d.article_count;
+  $('s-active').textContent = d.active_source_count;
+  $('s-total').textContent = d.source_count;
+  $('s-lastrun').textContent = d.last_run || '未运行';
+  $('s-lastcount').textContent = d.last_run ? `新增 ${d.last_run_count} 条` : '';
+
+  if (d.scheduler_running) {
+    $('s-scheduler-badge').innerHTML = '<span class="badge bg-emerald-100 text-emerald-700"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5 pulse-dot"></span>运行中</span>';
+  } else {
+    $('s-scheduler-badge').innerHTML = '<span class="badge bg-slate-100 text-slate-500">已停止</span>';
+  }
+
+  $('btn-collect').classList.toggle('hidden', d.is_collecting);
+  $('btn-stop').classList.toggle('hidden', !d.is_collecting);
+  $('collect-status').innerHTML = d.is_collecting
+    ? '<span class="w-2 h-2 rounded-full bg-indigo-500 pulse-dot"></span>正在采集中...'
+    : '';
+  $('sidebar-status').textContent = d.is_collecting ? '采集中...' : d.scheduler_running ? '调度运行中' : '就绪';
+}
+
+async function loadArticles() {
+  const d = await api('GET', '/api/articles');
+  const tbody = $('articles-tbody');
+  if (!d.articles.length) {
+    tbody.innerHTML = '<tr><td colspan="3" class="px-5 py-8 text-center text-slate-400">暂无文章</td></tr>';
+    return;
+  }
+  tbody.innerHTML = d.articles.slice(0, 30).map(a => `
+    <tr class="hover:bg-slate-50">
+      <td class="px-5 py-2.5">
+        <a href="${a.url}" target="_blank" class="text-indigo-600 hover:underline">${escHtml(a.title || '无标题')}</a>
+      </td>
+      <td class="px-5 py-2.5 text-slate-500">${escHtml(a.source || '')}</td>
+      <td class="px-5 py-2.5 text-slate-400 text-xs whitespace-nowrap">${(a.collected || '').slice(0, 19)}</td>
+    </tr>
+  `).join('');
+}
+
+async function startCollect() {
+  const d = await api('POST', '/api/collect');
+  toast(d.msg);
+  setTimeout(loadStatus, 500);
+}
+
+async function stopCollect() {
+  const d = await api('POST', '/api/collect/stop');
+  toast(d.msg, 'info');
+  setTimeout(loadStatus, 1000);
+}
+
+// ─── 信息源 ───
+
+async function loadSources() {
+  const d = await api('GET', '/api/sources');
+  sources = d.sources;
+  renderSources();
+}
+
+function renderSources() {
+  const tbody = $('sources-tbody');
+  if (!sources.length) {
+    tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">暂无信息源</td></tr>';
+    return;
+  }
+  tbody.innerHTML = sources.map((s, i) => {
+    const enabled = s.enabled !== false;
+    return `
+    <tr class="hover:bg-slate-50 ${enabled ? '' : 'opacity-50'}">
+      <td class="px-4 py-2.5 font-medium">${escHtml(s.name)}</td>
+      <td class="px-4 py-2.5"><span class="badge bg-blue-50 text-blue-600">${s.type}</span></td>
+      <td class="px-4 py-2.5 text-xs text-slate-500 max-w-[200px] truncate" title="${escHtml(s.url)}">${escHtml(s.url)}</td>
+      <td class="px-4 py-2.5"><span class="badge bg-slate-100 text-slate-600">${escHtml(s.category || '')}</span></td>
+      <td class="px-4 py-2.5 text-center">${s.language || 'en'}</td>
+      <td class="px-4 py-2.5 text-center">${s.max_items || '不限'}</td>
+      <td class="px-4 py-2.5">
+        <div class="toggle ${enabled ? 'bg-indigo-600' : 'bg-slate-300'}" onclick="toggleSource(${i})">
+          <span class="toggle-dot ${enabled ? 'translate-x-4' : 'translate-x-0.5'}"></span>
+        </div>
+      </td>
+      <td class="px-4 py-2.5 text-right whitespace-nowrap">
+        <button class="text-indigo-600 hover:underline text-xs mr-3" onclick="openSourceModal(${i})">编辑</button>
+        <button class="text-red-500 hover:underline text-xs" onclick="deleteSource(${i})">删除</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+async function toggleSource(i) {
+  sources[i].enabled = sources[i].enabled === false ? true : false;
+  await api('PUT', '/api/sources/' + i, sources[i]);
+  renderSources();
+}
+
+function openSourceModal(i) {
+  editIdx = i;
+  $('modal-title').textContent = i < 0 ? '添加信息源' : '编辑信息源';
+  if (i >= 0) {
+    const s = sources[i];
+    $('src-name').value = s.name || '';
+    $('src-type').value = s.type || 'rss';
+    $('src-url').value = s.url || '';
+    $('src-cat').value = s.category || '行业新闻';
+    $('src-lang').value = s.language || 'en';
+    $('src-max').value = s.max_items || 0;
+  } else {
+    $('src-name').value = '';
+    $('src-url').value = '';
+    $('src-cat').value = '行业新闻';
+    $('src-lang').value = 'en';
+    $('src-max').value = 20;
+  }
+  const modal = $('source-modal');
+  modal.style.display = 'flex';
+  modal.classList.remove('hidden');
+}
+
+function closeModal() {
+  $('source-modal').style.display = 'none';
+}
+
+async function saveSource() {
+  const name = $('src-name').value.trim();
+  const url = $('src-url').value.trim();
+  if (!name || !url) { toast('名称和 URL 不能为空', 'error'); return; }
+  const src = {
+    name, url,
+    type: $('src-type').value,
+    category: $('src-cat').value,
+    language: $('src-lang').value,
+    max_items: parseInt($('src-max').value) || 0,
+    enabled: editIdx >= 0 ? (sources[editIdx].enabled !== false) : true,
+  };
+  if (editIdx >= 0) {
+    await api('PUT', '/api/sources/' + editIdx, src);
+    toast('信息源已更新');
+  } else {
+    await api('POST', '/api/sources', src);
+    toast('信息源已添加');
+  }
+  closeModal();
+  loadSources();
+}
+
+async function deleteSource(i) {
+  if (!confirm(`确定删除「${sources[i].name}」？`)) return;
+  await api('DELETE', '/api/sources/' + i);
+  toast('已删除');
+  loadSources();
+}
+
+// ─── 调度 ───
+
+async function loadScheduler() {
+  const d = await api('GET', '/api/status');
+  const running = d.scheduler_running;
+  $('sch-dot').className = `w-3 h-3 rounded-full ${running ? 'bg-emerald-500 pulse-dot' : 'bg-slate-300'}`;
+  $('sch-label').textContent = running ? '运行中' : '已停止';
+  $('sch-label').className = `text-lg font-medium ${running ? 'text-emerald-600' : 'text-slate-500'}`;
+  $('btn-sch-start').disabled = running;
+  $('btn-sch-stop').disabled = !running;
+  $('sch-interval').value = d.schedule?.rss_interval_hours || 2;
+  $('sch-digest').value = d.schedule?.daily_digest_time || '22:00';
+}
+
+async function startScheduler() {
+  await api('POST', '/api/scheduler/start');
+  toast('定时调度已启动');
+  loadScheduler();
+  loadStatus();
+}
+
+async function stopScheduler() {
+  await api('POST', '/api/scheduler/stop');
+  toast('定时调度已停止');
+  loadScheduler();
+  loadStatus();
+}
+
+async function saveScheduleConfig() {
+  await api('PUT', '/api/scheduler/config', {
+    rss_interval_hours: parseInt($('sch-interval').value) || 2,
+    daily_digest_time: $('sch-digest').value || '22:00',
+  });
+  toast('调度配置已保存');
+  loadScheduler();
+}
+
+// ─── 设置 ───
+
+async function loadSettings() {
+  const d = await api('GET', '/api/settings');
+  $('set-vault-path').value = d.vault?.path || '';
+  $('set-ai-model').value = d.ai?.model || '';
+  $('set-ai-key').value = d.ai?.api_key || '';
+  $('set-ai-url').value = d.ai?.base_url || '';
+  $('set-ai-maxlen').value = d.ai?.max_content_length || 3000;
+  $('set-dedup').value = d.dedup?.title_similarity_threshold || 0.85;
+}
+
+async function saveSettings() {
+  await api('PUT', '/api/settings', {
+    vault: { path: $('set-vault-path').value },
+    ai: {
+      model: $('set-ai-model').value,
+      api_key: $('set-ai-key').value,
+      base_url: $('set-ai-url').value,
+      max_content_length: parseInt($('set-ai-maxlen').value) || 3000,
+    },
+    dedup: { title_similarity_threshold: parseFloat($('set-dedup').value) || 0.85 },
+  });
+  toast('设置已保存');
+}
+
+// ─── 日志 ───
+
+async function loadLogs() {
+  const d = await api('GET', '/api/logs');
+  const c = $('log-container');
+  if (!d.logs.length) {
+    c.innerHTML = '<div class="text-slate-500 px-3 py-2">暂无日志</div>';
+    return;
+  }
+  c.innerHTML = d.logs.map(l => {
+    const clr = l.level === 'ERROR' ? 'text-red-400' : l.level === 'WARNING' ? 'text-yellow-400' : 'text-slate-300';
+    return `<div class="log-line ${clr}">${escHtml(l.msg)}</div>`;
+  }).join('');
+  c.scrollTop = c.scrollHeight;
+}
+
+// ─── 工具 ───
+
+function escHtml(s) {
+  if (!s) return '';
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ─── 自动刷新 ───
+
+setInterval(() => {
+  loadStatus();
+  if ($('log-auto')?.checked && $('tab-logs').classList.contains('active')) loadLogs();
+}, 3000);
+
+// ─── 初始化 ───
+
+loadStatus();
+loadArticles();
+</script>
+
+</body>
+</html>

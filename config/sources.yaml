@@ -1,0 +1,174 @@
+sources:
+  # ──────── 学术论文 ────────
+  - name: "arXiv-AI"
+    type: rss
+    url: "https://rss.arxiv.org/rss/cs.AI"
+    category: "论文"
+    language: "en"
+    enabled: true
+    max_items: 15
+
+  - name: "arXiv-CL (自然语言处理)"
+    type: rss
+    url: "https://rss.arxiv.org/rss/cs.CL"
+    category: "论文"
+    language: "en"
+    enabled: true
+    max_items: 15
+
+  - name: "arXiv-CV (计算机视觉)"
+    type: rss
+    url: "https://rss.arxiv.org/rss/cs.CV"
+    category: "论文"
+    language: "en"
+    enabled: true
+    max_items: 10
+
+  - name: "arXiv-LG (机器学习)"
+    type: rss
+    url: "https://rss.arxiv.org/rss/cs.LG"
+    category: "论文"
+    language: "en"
+    enabled: true
+    max_items: 15
+
+  - name: "Hugging Face Papers"
+    type: rss
+    url: "https://huggingface.co/papers/rss"
+    category: "论文"
+    language: "en"
+    enabled: true
+    max_items: 10
+
+  # ──────── 公司官方博客 ────────
+  - name: "OpenAI Blog"
+    type: rss
+    url: "https://openai.com/blog/rss.xml"
+    category: "公司动态"
+    language: "en"
+    enabled: true
+    max_items: 0
+
+  - name: "Google AI Blog"
+    type: rss
+    url: "https://blog.google/technology/ai/rss/"
+    category: "公司动态"
+    language: "en"
+    enabled: true
+    max_items: 0
+
+  - name: "Anthropic Blog"
+    type: rss
+    url: "https://www.anthropic.com/rss.xml"
+    category: "公司动态"
+    language: "en"
+    enabled: true
+    max_items: 0
+
+  - name: "Microsoft Research"
+    type: rss
+    url: "https://www.microsoft.com/en-us/research/feed/"
+    category: "公司动态"
+    language: "en"
+    enabled: true
+    max_items: 10
+
+  - name: "Meta AI Blog"
+    type: rss
+    url: "https://ai.meta.com/blog/rss/"
+    category: "公司动态"
+    language: "en"
+    enabled: true
+    max_items: 0
+
+  - name: "NVIDIA AI Blog"
+    type: rss
+    url: "https://blogs.nvidia.com/ai/feed/"
+    category: "公司动态"
+    language: "en"
+    enabled: true
+    max_items: 0
+
+  # ──────── 新闻媒体 ────────
+  - name: "TechCrunch AI"
+    type: rss
+    url: "https://techcrunch.com/category/artificial-intelligence/feed/"
+    category: "行业新闻"
+    language: "en"
+    enabled: true
+    max_items: 10
+
+  - name: "The Verge AI"
+    type: rss
+    url: "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml"
+    category: "行业新闻"
+    language: "en"
+    enabled: true
+    max_items: 10
+
+  - name: "VentureBeat AI"
+    type: rss
+    url: "https://venturebeat.com/category/ai/feed/"
+    category: "行业新闻"
+    language: "en"
+    enabled: true
+    max_items: 10
+
+  - name: "MIT Technology Review"
+    type: rss
+    url: "https://www.technologyreview.com/topic/artificial-intelligence/feed"
+    category: "行业新闻"
+    language: "en"
+    enabled: true
+    max_items: 10
+
+  - name: "Ars Technica"
+    type: rss
+    url: "https://feeds.arstechnica.com/arstechnica/technology-lab"
+    category: "行业新闻"
+    language: "en"
+    enabled: true
+    max_items: 10
+
+  # ──────── 社区 ────────
+  - name: "Hacker News AI"
+    type: rss
+    url: "https://hnrss.org/newest?q=AI+OR+LLM+OR+GPT+OR+machine+learning"
+    category: "社区讨论"
+    language: "en"
+    enabled: true
+    max_items: 15
+
+  # ──────── 中文媒体 ────────
+  - name: "机器之心"
+    type: rss
+    url: "https://www.jiqizhixin.com/rss"
+    category: "行业新闻"
+    language: "zh"
+    enabled: true
+    max_items: 10
+
+  # ──────── Newsletter / 专栏 ────────
+  - name: "AI Supremacy (Substack)"
+    type: rss
+    url: "https://aisupremacy.substack.com/feed"
+    category: "观点评论"
+    language: "en"
+    enabled: true
+    max_items: 5
+
+  - name: "The Algorithmic Bridge"
+    type: rss
+    url: "https://thealgorithmicbridge.substack.com/feed"
+    category: "观点评论"
+    language: "en"
+    enabled: true
+    max_items: 5
+
+  - name: "Latent Space (Substack)"
+    type: rss
+    url: "https://latentspace.substack.com/feed"
+    category: "观点评论"
+    language: "en"
+    enabled: true
+    max_items: 5

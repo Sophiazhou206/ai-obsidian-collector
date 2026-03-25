@@ -1,0 +1,74 @@
+---
+type: article
+title: "{{ title | replace('"', '\\"') }}"
+source: "{{ source }}"
+url: "{{ url }}"
+author: "{{ author }}"
+published: {{ published }}
+collected: {{ collected }}
+category: "{{ ai_category | default(category, true) }}"
+importance: {{ importance | default(5) }}
+language: "{{ language }}"
+tags:
+{% for tag in tags %}
+  - "{{ tag }}"
+{% endfor %}
+{% if topics %}
+topics:
+{% for topic in topics %}
+  - "{{ topic }}"
+{% endfor %}
+{% endif %}
+---
+
+# {{ title }}
+
+> [!info] 来源信息
+> **来源**: [{{ source }}]({{ url }}) | **发布**: {{ published[:10] if published|length > 10 else published }} | **重要性**: {{ importance | default(5) }}/10
+
+## AI 摘要
+
+{{ summary if summary else "（AI 摘要生成失败）" }}
+
+{% if key_points %}
+## 关键要点
+
+{% for point in key_points %}
+- {{ point }}
+{% endfor %}
+{% endif %}
+
+## 关联实体
+
+{% if entities.companies %}
+- **公司**: {% for e in entities.companies %}[[{{ e.name }}]]{% if not loop.last %}, {% endif %}{% endfor %}
+
+{% endif %}
+{% if entities.people %}
+- **人物**: {% for e in entities.people %}[[{{ e.name }}]]{% if not loop.last %}, {% endif %}{% endfor %}
+
+{% endif %}
+{% if entities.technologies %}
+- **技术**: {% for e in entities.technologies %}[[{{ e.name }}]]{% if not loop.last %}, {% endif %}{% endfor %}
+
+{% endif %}
+{% if entities.models %}
+- **模型**: {% for e in entities.models %}[[{{ e.name }}]]{% if not loop.last %}, {% endif %}{% endfor %}
+
+{% endif %}
+{% if entities.products %}
+- **产品**: {% for e in entities.products %}[[{{ e.name }}]]{% if not loop.last %}, {% endif %}{% endfor %}
+
+{% endif %}
+
+{% if topics %}
+## 相关主题
+
+{% for topic in topics %}
+- [[{{ topic }}]]
+{% endfor %}
+{% endif %}
+
+## 原文摘录
+
+{{ content[:2000] if content else "（无正文内容）" }}

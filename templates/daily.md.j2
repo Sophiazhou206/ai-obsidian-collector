@@ -1,0 +1,63 @@
+---
+type: daily
+date: {{ date }}
+article_count: {{ total_count }}
+entity_count: {{ entity_count }}
+tags:
+  - daily-brief
+---
+
+# AI 资讯日报 — {{ date }}
+
+> 共收录 **{{ total_count }}** 条资讯，涉及 **{{ entity_count }}** 个实体
+
+---
+
+## 重要资讯（重要性 ≥ 7）
+
+{% if high_importance %}
+{% for a in high_importance %}
+### [[{{ a._stem }}|{{ a.title }}]]
+
+> {{ a.summary if a.summary else "（无摘要）" }}
+> **来源**: {{ a.source }} | **重要性**: {{ a.importance }}/10 | **分类**: {{ a.ai_category | default(a.category, true) }}
+
+{% endfor %}
+{% else %}
+> 今日暂无高重要性资讯
+
+{% endif %}
+
+---
+
+## 常规资讯
+
+{% if normal_articles %}
+| 标题 | 来源 | 分类 |
+| --- | --- | --- |
+{% for a in normal_articles %}
+| [[{{ a._stem }}|{{ a.title[:60] }}]] | {{ a.source }} | {{ a.ai_category | default(a.category, true) }} |
+{% endfor %}
+{% else %}
+> 今日暂无常规资讯
+
+{% endif %}
+
+---
+
+## 今日热门标签
+
+{% for tag, count in top_tags %}
+- `{{ tag }}` × {{ count }}
+{% endfor %}
+
+---
+
+## Dataview 动态查询
+
+```dataview
+TABLE source AS "来源", importance AS "重要性", ai_category AS "分类"
+FROM "01-Articles"
+WHERE published >= date("{{ date }}")
+SORT importance DESC
+```

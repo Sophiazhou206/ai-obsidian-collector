@@ -1,0 +1,33 @@
+# ============================================
+# AI Obsidian Collector - 全局配置
+# ============================================
+# 使用方法：复制此文件为 settings.yaml，然后填入你的真实配置
+#   cp settings.example.yaml settings.yaml
+
+vault:
+  # Obsidian Vault 的绝对路径，请修改为你自己的 Vault 路径
+  path: "C:/Users/YourName/Documents/Obsidian Vault"
+  articles_dir: "01-Articles"
+  papers_dir: "02-Papers"
+  entities_dir: "03-Entities"
+  topics_dir: "04-Topics"
+  dailies_dir: "05-Dailies"
+  moc_dir: "00-MOC"
+
+ai:
+  provider: "dashscope"
+  model: "qwen-plus"
+  api_key: "sk-your-api-key-here"
+  base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+  # 发送给 AI 的正文最大字符数
+  max_content_length: 3000
+
+dedup:
+  title_similarity_threshold: 0.85
+
+schedule:
+  rss_interval_hours: 2
+  daily_digest_time: "22:00"
+
+logging:
+  level: "INFO"
